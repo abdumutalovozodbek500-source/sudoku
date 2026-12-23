@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sudoku</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<meta name="claude:search" content="Bosib o‘ynaladigan o‘zbekcha sudoku o‘yini. Katakni tanlab raqam qo‘yiladi; qaydlar, o‘chirish, xatolar hisobi va taymer bor.">
+<style>
+:root{--f:#fff;--s:#1f2a44;--c:#aab4c8;--t:#e8eefb;--a:#bcd2ff;--k:#2f6bff;--x:#d93636}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--f:#151b29;--s:#e8ecf5;--c:#47516a;--t:#222b40;--a:#2d4a86;--k:#7fa6ff;--x:#ff7070;color-scheme:dark}}
+:root[data-theme=dark]{--f:#151b29;--s:#e8ecf5;--c:#47516a;--t:#222b40;--a:#2d4a86;--k:#7fa6ff;--x:#ff7070}
+body{margin:0;background:var(--f);color:var(--s);font-family:system-ui,sans-serif;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+main{max-width:28rem;margin:auto;padding:12px}
+header,.q{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:10px 0}
+#d{display:grid;grid-template-columns:repeat(9,1fr);border:2px solid var(--s)}
+button{font:inherit;color:inherit;background:var(--t);border:0;border-radius:8px;padding:10px;cursor:pointer;touch-action:manipulation}
+#d button{aspect-ratio:1;min-width:0;padding:0;border-radius:0;background:var(--f);border:solid var(--c);border-width:0 1px 1px 0;font-size:clamp(18px,6vw,28px);color:var(--k)}
+#d button:nth-child(3n):not(:nth-child(9n)){border-right:2px solid var(--s)}
+#d button:nth-child(n+19):nth-child(-n+27),#d button:nth-child(n+46):nth-child(-n+54){border-bottom:2px solid var(--s)}
+#d button.b{color:var(--s)}#d button.q1{background:var(--t)}#d button.a{background:var(--a)}#d button.x{color:var(--x)}
+#d small{display:block;font-size:9px;line-height:1.1;word-spacing:1px}
+#r button{flex:1;padding:12px 0;font-size:24px;color:var(--k)}
+.q button{flex:1}.on{outline:2px solid var(--k)}
+</style>
+</head>
+<body>
+<main>
+<header><b id="h"></b><span id="v"></span></header>
+<div id="d"></div>
+<div class="q"><button id="o">O‘chirish</button><button id="n">Qayd</button><button id="u">Orqaga</button><button id="y">Maslahat</button></div>
+<div class="q" id="r"></div>
+<div class="q" id="daraja"><button data-b="35">Oson</button><button data-b="45">O‘rta</button><button data-b="52">Qiyin</button></div>
+<p id="m" aria-live="polite"></p>
+</main>
+<script>
+const $=i=>document.getElementById(i),mix=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+let H=[],J,G,B,Q,S=0,X=0,T=0,N=false,end=false;
+const P=new URLSearchParams(location.search).get("p"),TG=window.Telegram&&Telegram.WebApp;
+function yech(g){const i=g.indexOf(0);if(i<0)return true;const r=i/9|0,c=i%9;for(let d=1;d<10;d++){let ok=true;for(let k=0;k<9;k++)if(g[r*9+k]==d||g[k*9+c]==d||g[(r-r%3+(k/3|0))*9+c-c%3+k%3]==d){ok=false;break}if(!ok)continue;g[i]=d;if(yech(g))return true;g[i]=0}return false}
+function botdan(){G=[...P].map(Number);B=G.map(Boolean);J=[...G];yech(J);Q=G.map(()=>new Set);S=G.indexOf(0);H=[];X=T=0;end=false;
+try{const o=JSON.parse(localStorage.getItem(P));if(o){G=o.G;X=o.X;T=o.T}}catch(e){}
+$("daraja").hidden=$("y").hidden=true;$("m").textContent="Katakni tanlang, keyin raqamni bosing.";chiz();if(X>=3)tugadi("x")}
+function eslab(){if(P)try{localStorage.setItem(P,JSON.stringify({G,X,T}))}catch(e){}}
+function tugadi(h){end=true;if(P&&TG)TG.sendData(JSON.stringify({m:P,h}))}
+function count(g,l){let e=-1,m;for(let i=0;i<81;i++){if(g[i])continue;const r=i/9|0,c=i%9,u=new Set;for(let k=0;k<9;k++){u.add(g[r*9+k]);u.add(g[k*9+c]);u.add(g[(r-r%3+(k/3|0))*9+c-c%3+k%3])}const o=[1,2,3,4,5,6,7,8,9].filter(d=>!u.has(d));if(e<0||o.length<m.length){e=i;m=o;if(o.length<2)break}}if(e<0)return 1;let n=0;for(const d of m){g[e]=d;n+=count(g,l-n);g[e]=0;if(n>=l)break}return n}
+function yangi(n){const t=()=>mix([0,1,2]).flatMap(g=>mix([0,1,2]).map(i=>g*3+i)),c=t(),v=mix([1,2,3,4,5,6,7,8,9]);J=t().flatMap(a=>c.map(b=>v[(3*(a%3)+(a/3|0)+b)%9]));G=[...J];let k=0;for(const i of mix([...Array(81).keys()])){if(k>=n)break;G[i]=0;if(count([...G],2)==1)k++;else G[i]=J[i]}B=G.map(Boolean);Q=G.map(()=>new Set);S=G.indexOf(0);X=T=0;H=[];end=false;$("m").textContent="Katakni tanlang, keyin raqamni bosing.";chiz()}
+function chiz(){const r=S/9|0,c=S%9;[...$("d").children].forEach((e,i)=>{const y=i/9|0,x=i%9,same=G[S]&&G[i]==G[S];e.className=(B[i]?"b ":"")+(i==S||same?"a ":y==r||x==c||((y/3|0)==(r/3|0)&&(x/3|0)==(c/3|0))?"q1 ":"")+(G[i]&&G[i]!=J[i]?"x":"");if(G[i])e.textContent=G[i];else e.innerHTML="<small>"+[...Q[i]].sort().join(" ")+"</small>"});$("h").textContent="Xatolar: "+X+"/3";vaqt()}
+function vaqt(){$("v").textContent=(T/60|0)+":"+String(T%60).padStart(2,"0")}
+function qoy(d){if(end||B[S]||G[S]==J[S])return;H.push([S,G[S],new Set(Q[S])]);if(N&&d){G[S]=0;Q[S].has(d)?Q[S].delete(d):Q[S].add(d)}else{G[S]=d;Q[S].clear();if(d&&d!=J[S])X++}if(X>=3){tugadi("x");$("m").textContent="3 ta xato. Yutqazdingiz, yangi o‘yin tanlang."}else if(G.every((x,i)=>x==J[i])){tugadi(G.join(""));$("m").textContent="🎉 Yutdingiz!"}chiz();eslab()}
+for(let i=0;i<81;i++){const e=document.createElement("button");e.onclick=()=>{S=i;chiz()};$("d").append(e)}
+for(let d=1;d<10;d++){const e=document.createElement("button");e.textContent=d;e.onclick=()=>qoy(d);$("r").append(e)}
+$("o").onclick=()=>qoy(0);
+$("u").onclick=()=>{if(end||!H.length)return;const[i,v,q]=H.pop();S=i;G[i]=v;Q[i]=q;chiz()};
+$("y").onclick=()=>{const k=N;N=false;qoy(J[S]);N=k};
+$("n").onclick=()=>{N=!N;$("n").classList.toggle("on",N)};
+document.querySelectorAll("[data-b]").forEach(e=>e.onclick=()=>yangi(+e.dataset.b));
+document.onkeydown=e=>{if(/^[1-9]$/.test(e.key))qoy(+e.key);if(e.key=="Backspace")qoy(0)};
+setInterval(()=>{if(!end){T++;vaqt()}},1000);
+if(TG){TG.ready();TG.expand()}
+if(P&&/^[0-9]{81}$/.test(P))botdan();else yangi(45);
+</script>
+</body>
+</html>
